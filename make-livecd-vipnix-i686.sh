@@ -8,15 +8,14 @@
 # 
 ##############################################################
 
-ISOROOT_RELEASE="isoroot-livecd-vipnix-3.2.tar.bz2"
+ISOROOT_RELEASE="isoroot-livecd-vipnix-i686-3.2.tar.bz2"
 ROOTDIR="/livecd-vipnix-i686"
-SKEL_VER="skel-0.5.tar.bz2"
+SKEL_VER="skel-0.7.tar.bz2"
 
 ############################################################################################
 
 check-mount(){
 CHECK="$(mount|grep "${ROOTDIR}/"|wc -l)"
-#CHECK=1
 }
 
 umount_all(){
@@ -180,7 +179,7 @@ chmod -R 700 /root/.ssh
 
 mkdir -p /etc/vipnix
 
-echo -e "PRODUCT=\"LiveCD VIPNIX\"\nID=\"livecd-vipnix-funtoo\"\nHOME_URL=\"https://vipnix.com.br\"\nBUG_REPORT_EMAIL=\"suporte@vipnix.com.br\"" > /etc/vipnix/livecd-release
+echo -e "PRODUCT=\"LiveCD VIPNIX\"\nID=\"livecd-vipnix-macaroniOS\"\nHOME_URL=\"https://vipnix.com.br\"\nBUG_REPORT_EMAIL=\"suporte@vipnix.com.br\"" > /etc/vipnix/livecd-release
 
 # update portage tree (Macaroni OS)
 echo -e '[global]\nrelease = mark-iii\npython_kit_profile = mark\nsync_base_url = https://github.com/macaroni-os/{repo}' > /etc/ego.conf
@@ -508,7 +507,7 @@ if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 
 # Emerge essential ebuilds
-emerge -N sys-kernel/linux-firmware app-misc/livecd-tools app-admin/testdisk app-arch/unrar app-arch/zip app-backup/fsarchiver app-editors/hexedit app-editors/joe app-editors/vim app-editors/zile app-misc/jq app-portage/genlop dev-libs/libxml2 net-analyzer/openbsd-netcat net-analyzer/nmap net-analyzer/tcpdump net-dns/bind-tools net-misc/networkmanager net-misc/telnet-bsd sys-apps/haveged sys-block/parted sys-boot/grub sys-boot/syslinux sys-apps/iucode_tool sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/ddrescue sys-fs/dfc sys-fs/f2fs-tools sys-fs/ntfs3g sys-kernel/linux-firmware sys-process/htop www-client/elinks www-client/links www-client/w3mmee app-crypt/chntpw sys-apps/hdparm sys-process/lsof app-forensics/foremost sys-apps/dcfldd app-admin/sysstat sys-process/iotop sys-block/whdd net-vpn/wireguard-tools sys-apps/fbset app-crypt/nwipe sys-fs/zerofree app-accessibility/espeakup sys-libs/gpm app-arch/p7zip sys-fs/growpart sys-apps/ethtool sys-apps/livecd-vipnix-scripts sys-apps/hwinfo sys-boot/shim sys-boot/mokutil app-crypt/efitools app-crypt/sbctl app-crypt/sbsigntools sys-boot/mokutil sys-libs/efivar app-crypt/pesign sys-boot/gnu-efi dev-libs/libtpms app-crypt/tpm2-tools app-crypt/tpm2-tss-engine app-crypt/tpm2-tss app-crypt/tpm2-totp  app-crypt/swtpm app-crypt/tpm2-abrmd app-crypt/tpm-tools sys-apps/rng-tools sys-boot/refind sys-fs/bcache-tools --exclude debian-sources --exclude gcc
+emerge -N sys-kernel/linux-firmware app-misc/livecd-vipnix-tools app-admin/testdisk app-arch/unrar app-arch/zip app-backup/fsarchiver app-editors/hexedit app-editors/joe app-editors/vim app-editors/zile app-misc/jq app-portage/genlop dev-libs/libxml2 net-analyzer/openbsd-netcat net-analyzer/nmap net-analyzer/tcpdump net-dns/bind-tools net-misc/networkmanager net-misc/telnet-bsd sys-apps/haveged sys-block/parted sys-boot/grub sys-boot/syslinux sys-apps/iucode_tool sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/ddrescue sys-fs/dfc sys-fs/f2fs-tools sys-fs/ntfs3g sys-kernel/linux-firmware sys-process/htop www-client/elinks www-client/links www-client/w3mmee app-crypt/chntpw sys-apps/hdparm sys-process/lsof app-forensics/foremost sys-apps/dcfldd app-admin/sysstat sys-process/iotop sys-block/whdd net-vpn/wireguard-tools sys-apps/fbset app-crypt/nwipe sys-fs/zerofree app-accessibility/espeakup sys-libs/gpm app-arch/p7zip sys-fs/growpart sys-apps/ethtool sys-apps/livecd-vipnix-scripts sys-apps/hwinfo sys-boot/shim sys-boot/mokutil app-crypt/efitools app-crypt/sbctl app-crypt/sbsigntools sys-boot/mokutil sys-libs/efivar app-crypt/pesign sys-boot/gnu-efi dev-libs/libtpms app-crypt/tpm2-tools app-crypt/tpm2-tss-engine app-crypt/tpm2-tss app-crypt/tpm2-totp  app-crypt/swtpm app-crypt/tpm2-abrmd app-crypt/tpm-tools sys-apps/rng-tools sys-boot/refind sys-fs/bcache-tools --exclude debian-sources --exclude gcc
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 emerge @preserved-rebuild
@@ -524,6 +523,12 @@ if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 # X SERVER + LXQT
 emerge xlibre-drivers/xf86-video-vmware x11-apps/mesa-progs lxqt-base/lxqt-meta x11-terms/qterminal gnome-extra/nm-applet media-sound/pavucontrol-qt app-text/evince media-gfx/lximage-qt kde-frameworks/kwindowsystem:5 kde-plasma/knighttime -ND
+if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
+
+emerge xlibre-drivers/xf86-video-nouveau xlibre-drivers/xf86-video-intel xlibre-drivers/xf86-video-ati xlibre-drivers/xf86-video-vesa xlibre-drivers/xf86-video-fbdev xlibre-drivers/xf86-video-mga xlibre-drivers/xf86-video-r128 xlibre-drivers/xf86-video-ast xlibre-drivers/xf86-video-qxl xlibre-drivers/xf86-video-geode xlibre-drivers/xf86-video-siliconmotion -ND
+if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
+
+emerge xlibre-drivers/xf86-input-evdev xlibre-drivers/xf86-input-keyboard xlibre-drivers/xf86-input-mouse -ND
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 # benchmark
@@ -612,7 +617,7 @@ rc-update add gpm default
 rc-update add NetworkManager default
 rc-update add bluetooth default
 rc-update add avahi-daemon default
-rc-update add pulseaudio default
+rc-update add elogind default
 
 # pulseaudio
 usermod -aG audio pulse
@@ -620,8 +625,14 @@ if ! grep -q '^PULSEAUDIO_SHOULD_NOT_GO_SYSTEMWIDE=' /etc/conf.d/pulseaudio; the
     echo 'PULSEAUDIO_SHOULD_NOT_GO_SYSTEMWIDE="no"' >> /etc/conf.d/pulseaudio
 fi
 
+emerge media-video/pipewire media-video/wireplumber
+if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
+
+grep -q '^modules=' /etc/conf.d/modules || sed -i '/^# FreeBSD users can only use the modules="foo bar" setting\.$/a modules="spl zfs"' /etc/conf.d/modules
+
 sed -i '/^load-module module-native-protocol-unix/ !b; /auth-anonymous/ b; s|^load-module module-native-protocol-unix.*|load-module module-native-protocol-unix auth-anonymous=1 socket=/var/run/pulse/native|' /etc/pulse/system.pa
 
+rc-update add pipewire default
 
 sed -i /'c1:12345:respawn:'/d /etc/inittab
 sed -i /'c2:2345:respawn:'/d /etc/inittab
@@ -730,6 +741,7 @@ rm -rf /usr/src/*
 
 USE='-zfs' emerge sys-kernel/debian-sources
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
+
 
 #rm /usr/bin/nvidia*
 #rm /usr/share/vulkan/implicit_layer.d/nvidia_layers.json
@@ -1102,33 +1114,33 @@ stage5(){
 check-needs-mounted
 #####################
 # Fix discord bug running as root
-desktop_file="${ROOTDIR}/customcd/files/usr/share/applications/discord.desktop"
+#desktop_file="${ROOTDIR}/customcd/files/usr/share/applications/discord.desktop"
 
-if ! grep -q 'Exec=/opt/discord/Discord --no-sandbox' "$desktop_file"; then
-     sed -i s,'Exec=/opt/discord/Discord','Exec=/opt/discord/Discord --no-sandbox',g "$desktop_file"
-fi
+#if ! grep -q 'Exec=/opt/discord/Discord --no-sandbox' "$desktop_file"; then
+#     sed -i s,'Exec=/opt/discord/Discord','Exec=/opt/discord/Discord --no-sandbox',g "$desktop_file"
+#fi
 
-mkdir -p ${ROOTDIR}/customcd/files/etc/skel/.config/discord
-
-echo '{
-  "IS_MAXIMIZED": true,
-  "IS_MINIMIZED": false,
-  "WINDOW_BOUNDS": {
-    "x": 2240,
-    "y": 219,
-    "width": 1280,
-    "height": 720
-  },
-  "SKIP_HOST_UPDATE": true
-}' > ${ROOTDIR}/customcd/files/etc/skel/.config/discord/settings.json
+#mkdir -p ${ROOTDIR}/customcd/files/etc/skel/.config/discord
+#
+#echo '{
+#  "IS_MAXIMIZED": true,
+#  "IS_MINIMIZED": false,
+#  "WINDOW_BOUNDS": {
+#    "x": 2240,
+#    "y": 219,
+#    "width": 1280,
+#    "height": 720
+#  },
+#  "SKIP_HOST_UPDATE": true
+#}' > ${ROOTDIR}/customcd/files/etc/skel/.config/discord/settings.json
 
 ###########################################
-# Fix brave bug running as root
-desktop_file2="${ROOTDIR}/customcd/files/usr/share/applications/brave-bin.desktop"
-
-if ! grep -q 'Exec=/usr/bin/brave-bin --no-sandbox' "$desktop_file"; then
-     sed -i s,'Exec=/usr/bin/brave-bin %u','Exec=/usr/bin/brave-bin --no-sandbox',g "$desktop_file2"
-fi
+## Fix brave bug running as root
+#desktop_file2="${ROOTDIR}/customcd/files/usr/share/applications/brave-bin.desktop"
+#
+#if ! grep -q 'Exec=/usr/bin/brave-bin --no-sandbox' "$desktop_file"; then
+#     sed -i s,'Exec=/usr/bin/brave-bin %u','Exec=/usr/bin/brave-bin --no-sandbox',g "$desktop_file2"
+#fi
 
 ###########################################
 # Configure to UTC
@@ -1181,21 +1193,21 @@ export CTARGET=i686-pc-linux-gnu
 export CBUILD=i686-pc-linux-gnu
 export ARCH=x86
 export ACCEPT_KEYWORDS="x86"
-export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin"
+export path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin"
 
 . /etc/profile
 
-export CHOST=i686-pc-linux-gnu
-export CTARGET=i686-pc-linux-gnu
-export CBUILD=i686-pc-linux-gnu
-export ARCH=x86
-export ACCEPT_KEYWORDS="x86"
+export chost=i686-pc-linux-gnu
+export ctarget=i686-pc-linux-gnu
+export cbuild=i686-pc-linux-gnu
+export arch=x86
+export accept_keywords="x86"
 
 gcc-config 1
 env-update
 . /etc/profile
 ldconfig
-echo "RUNNING SCRIPT INTO MCHROOT..."
+echo "running script into mchroot..."
 . /etc/profile
 # create grub_real efi image (without sign)
 rm -rf /boot/EFI
@@ -1205,7 +1217,6 @@ mkdir -p /boot/EFI/BOOT
 grub-mkimage --directory "/usr/lib/grub/i386-efi" --prefix "/boot/grub" --output "/boot/EFI/BOOT/grub32_real.efi"  --format 'i386-efi' --compression 'auto' file blocklist test true regexp newc search at_keyboard usb_keyboard  gcry_md5 hashsum gzio xzio lzopio ext2 xfs read halt sleep serial terminfo png password_pbkdf2 gcry_sha512 pbkdf2 part_gpt part_msdos ls tar squash4 loopback part_apple minicmd diskfilter linux relocator jpeg iso9660 udf hfsplus halt acpi mmap gfxmenu video_colors trig bitmap_scale gfxterm bitmap font fat exfat ntfs fshelp efifwsetup reboot echo configfile normal terminal gettext chain  priority_queue bufio datetime cat extcmd crypto gzio boot all_video efi_gop efi_uga video_bochs video_cirrus video video_fb gfxterm_background gfxterm_menu zfs tpm --sbat /boot/SBAT.csv
 
 # sign kernel image
-#VERSION="\$(ls /boot/kernel-debian-sources-i686*)"
 VERSION="\$(ls /boot/vmlinuz-debian-i686*)"
 
 rm -f /boot/kernel-funtoo
@@ -1249,7 +1260,7 @@ rm -rf ${ROOTDIR}/customcd/isoroot/boot/EFI
 cp -rp ${ROOTDIR}/customcd/files/boot/EFI/ ${ROOTDIR}/customcd/isoroot/
 
 # copy this script to livecd
-cp /root/make-livecd-vipnix-i686.sh ${ROOTDIR}/customcd/isoroot
+cp /root/livecd/make-livecd-vipnix-i686.sh ${ROOTDIR}/customcd/isoroot
 
 # Create ISO image
 export DATE=$(date +%Y%m%d-%H%M)

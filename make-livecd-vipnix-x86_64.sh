@@ -9,20 +9,20 @@
 ##############################################################
 
 ISOROOT_RELEASE="isoroot-livecd-vipnix-3.2.tar.bz2"
-ROOTDIR="/livecd-vipnix"
-SKEL_VER="skel-0.4.tar.bz2"
+ROOTDIR="/livecd-vipnix-x86_64"
+SKEL_VER="skel-0.7.tar.bz2"
 
 ############################################################################################
 
 check-mount(){
-CHECK="$(mount|grep "${ROOTDIR}/customcd/files/sys"|wc -l)"
+CHECK="$(mount|grep "${ROOTDIR}/"|wc -l)"
 }
 
 umount_all(){
 	check-mount
 	if [ "${CHECK}" -ne 0 ]; then
-		umount ${ROOTDIR}/customcd/files/lib/firmware ${ROOTDIR}/customcd/files/lib/modules ${ROOTDIR}/customcd/files/proc ${ROOTDIR}/customcd/files/sys ${ROOTDIR}/customcd/files/var/cache/portage ${ROOTDIR}/customcd/files/var/git ${ROOTDIR}/customcd/files/usr/src
-		umount -R ${ROOTDIR}/customcd/files/dev
+		umount ${ROOTDIR}/customcd/files/lib/firmware ${ROOTDIR}/customcd/files/lib/modules ${ROOTDIR}/customcd/files/proc ${ROOTDIR}/customcd/files/sys ${ROOTDIR}/customcd/files/var/cache/portage ${ROOTDIR}/customcd/files/var/git ${ROOTDIR}/customcd/files/var/overlay ${ROOTDIR}/customcd/files/usr/src
+		umount -R ${ROOTDIR}/customcd/files/dev 2> /dev/null
 	fi
 }
 check-needs-umounted(){
@@ -45,16 +45,18 @@ check-needs-mounted(){
 		mkdir -p ${ROOTDIR}/dir-custom/lib-firmware ${ROOTDIR}/customcd/files/lib/firmware
 		mkdir -p ${ROOTDIR}/dir-custom/lib-modules ${ROOTDIR}/customcd/files/lib/modules
 		mkdir -p ${ROOTDIR}/dir-custom/meta-repo ${ROOTDIR}/customcd/files/var/git
+		mkdir -p ${ROOTDIR}/dir-custom/var-overlay-local ${ROOTDIR}/customcd/files/var/overlay
 		mkdir -p ${ROOTDIR}/dir-custom/kernel-usr-src ${ROOTDIR}/customcd/files/usr/src
 		mount -o bind ${ROOTDIR}/dir-custom/portage-chroot ${ROOTDIR}/customcd/files/var/cache/portage
 		mount -o bind ${ROOTDIR}/dir-custom/lib-firmware ${ROOTDIR}/customcd/files/lib/firmware
 		mount -o bind ${ROOTDIR}/dir-custom/lib-modules ${ROOTDIR}/customcd/files/lib/modules
 		mount -o bind ${ROOTDIR}/dir-custom/meta-repo/ ${ROOTDIR}/customcd/files/var/git
+		mount -o bind ${ROOTDIR}/dir-custom/var-overlay-local ${ROOTDIR}/customcd/files/var/overlay
 		mount -o bind ${ROOTDIR}/dir-custom/kernel-usr-src ${ROOTDIR}/customcd/files/usr/src
-		cd ${ROOTDIR}/customcd/files/ ; mount -o bind /proc/ proc ; mount -o bind /sys sys
-		mount --rbind /dev dev
-		mount --make-rslave dev
-		echo 'nameserver 8.8.8.8' > ${ROOTDIR}/customcd/files/etc/resolv.conf
+		#cd ${ROOTDIR}/customcd/files/ ; mount -o bind /proc/ proc ; mount -o bind /sys sys
+		#mount --rbind /dev dev
+		#mount --make-rslave dev
+		#echo 'nameserver 8.8.8.8' > ${ROOTDIR}/customcd/files/etc/resolv.conf
 	fi
 
 	check-mount
@@ -83,7 +85,7 @@ check-needs-umounted
 # Get and extract stage3 (generic 64)
 rm -rf ${ROOTDIR}
 mkdir -p ${ROOTDIR}
-rm ${ROOTDIR}/stage3-latest*
+rm ${ROOTDIR}/stage3-*
 #wget https://build.funtoo.org/next/x86-64bit/generic_64/stage3-latest.tar.xz -P ${ROOTDIR}
 #wget https://mark-os.macaronios.org/mark-stages-terragon/terragon/mark/x86-64bit/generic_64/mark/stage3-x86-64bit-generic_64-mark/terragon-mark.tar.xz
 #wget https://mark-os.macaronios.org/mark-stages-terragon/terragon/mark/x86-64bit/generic_64/2024-09-16/stage3-x86-64bit-generic_64-mark%2Bterragon-2024-09-16.tar.xz -P ${ROOTDIR}
@@ -119,12 +121,15 @@ mount -o bind ${ROOTDIR}/dir-custom/lib-modules ${ROOTDIR}/customcd/files/lib/mo
 mkdir -p ${ROOTDIR}/dir-custom/meta-repo ${ROOTDIR}/customcd/files/var/git
 mount -o bind ${ROOTDIR}/dir-custom/meta-repo/ ${ROOTDIR}/customcd/files/var/git
 
-mkdir -p ${ROOTDIR}/dir-custom/kernel-usr-src ${ROOTDIR}/customcd/files/usr/src 
+mkdir -p ${ROOTDIR}/dir-custom/var-overlay-local ${ROOTDIR}/customcd/files/var/overlay
+mount -o bind ${ROOTDIR}/dir-custom/var-overlay-local/ ${ROOTDIR}/customcd/files/var/overlay
+
+mkdir -p ${ROOTDIR}/dir-custom/kernel-usr-src ${ROOTDIR}/customcd/files/usr/src
 mount -o bind ${ROOTDIR}/dir-custom/kernel-usr-src ${ROOTDIR}/customcd/files/usr/src
 
-cd ${ROOTDIR}/customcd/files/ ; mount -o bind /proc/ proc ; mount -o bind /sys sys
-mount --rbind /dev dev
-mount --make-rslave dev
+#cd ${ROOTDIR}/customcd/files/ ; mount -o bind /proc/ proc ; mount -o bind /sys sys
+#mount --rbind /dev dev
+#mount --make-rslave dev
 
 # Configure network and use the chroot
 cp /etc/resolv.conf ${ROOTDIR}/customcd/files/etc/
@@ -146,7 +151,10 @@ echo "creating scripts to run into chroot..."
 rm -f ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot*.sh
 cat > ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part1.sh <<EOF
 . /etc/profile
-echo "RUNNING SCRIPT INTO CHROOT..."
+env-update
+. /etc/profile
+ldconfig
+echo "RUNNING SCRIPT INTO MCHROOT..."
 set -x
 
 mkdir -p /root/.ssh
@@ -155,7 +163,7 @@ chmod -R 700 /root/.ssh
 
 mkdir -p /etc/vipnix
 
-echo -e "PRODUCT=\"LiveCD VIPNIX\"\nID=\"livecd-vipnix-funtoo\"\nHOME_URL=\"https://vipnix.com.br\"\nBUG_REPORT_EMAIL=\"suporte@vipnix.com.br\"" > /etc/vipnix/livecd-release
+echo -e "PRODUCT=\"LiveCD VIPNIX\"\nID=\"livecd-vipnix-macaroniOS\"\nHOME_URL=\"https://vipnix.com.br\"\nBUG_REPORT_EMAIL=\"suporte@vipnix.com.br\"" > /etc/vipnix/livecd-release
 
 # update portage tree (Macaroni OS)
 echo -e '[global]\nrelease = mark-iii\npython_kit_profile = mark\nsync_base_url = https://github.com/macaroni-os/{repo}' > /etc/ego.conf
@@ -344,6 +352,16 @@ echo '=dev-cpp/cairomm-1.15.5-r1' >> /etc/portage/package.mask
 echo '=dev-cpp/cairomm-1.19.0' >> /etc/portage/package.mask
 echo '=dev-cpp/glibmm-2.86.0' >> /etc/portage/package.mask
 echo '=dev-cpp/glibmm-2.68.2' >> /etc/portage/package.mask
+echo '=net-misc/curl-8.18.0' >> /etc/portage/package.mask
+echo '=net-p2p/p2pool-9999' >> /etc/portage/package.mask
+echo '=net-misc/xmrig-9999' >> /etc/portage/package.mask
+echo '=dev-qt/qtwayland-6.8.3' >> /etc/portage/package.mask
+echo '=dev-qt/qttranslations-6.8.3' >> /etc/portage/package.mask
+echo '=dev-qt/qtsvg-6.8.3' >> /etc/portage/package.mask
+echo '>=dev-qt/qtbase-6.10.2-r1' >> /etc/portage/package.mask
+echo '>=dev-qt/qtwayland-6.10.2' >> /etc/portage/package.mask
+echo '=lxqt-base/lxqt-menu-data-1.4.1' >> /etc/portage/package.mask
+echo '=x11-libs/qtermwidget-1.4.0' >> /etc/portage/package.mask
 
 # fix bug qemu
 #echo 'lxqt-base/lxqt-meta **' > /etc/portage/package.accept_keywords
@@ -378,6 +396,16 @@ echo -e "VIDEO_CARDS=\"vmware intel amdgpu radeonsi r200 r300 radeon nouveau r60
 EOF
 
 cat > ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part2.sh <<EOF
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin"
+
+. /etc/profile
+
+
+gcc-config 1
+env-update
+. /etc/profile
+ldconfig
+echo "RUNNING SCRIPT INTO MCHROOT..."
 
 echo -e "127.0.0.1   livecd-vipnix localhost\n::1         livecd-vipnix localhost" > /etc/hosts
 
@@ -419,7 +447,7 @@ if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 emerge -uD sys-devel/gcc clang
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
-gcc-config x86_64-pc-linux-gnu-13.3.0
+gcc-config 1
 . /etc/profile
 
 emerge world --newuse --exclude debian-sources
@@ -437,7 +465,7 @@ if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 
 # Emerge essential ebuilds
-emerge -N sys-kernel/linux-firmware app-misc/livecd-tools app-admin/testdisk app-arch/unrar app-arch/zip app-backup/fsarchiver app-editors/hexedit app-editors/joe app-editors/vim app-editors/zile app-misc/jq app-portage/genlop dev-libs/libxml2 net-analyzer/openbsd-netcat net-analyzer/nmap net-analyzer/tcpdump net-dns/bind-tools net-misc/networkmanager net-misc/telnet-bsd sys-apps/fchroot sys-apps/haveged sys-block/parted sys-boot/grub sys-boot/syslinux sys-apps/iucode_tool sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/ddrescue sys-fs/dfc sys-fs/f2fs-tools sys-fs/ntfs3g sys-kernel/linux-firmware sys-process/htop www-client/elinks www-client/links www-client/w3mmee app-crypt/chntpw sys-apps/hdparm sys-process/lsof app-forensics/foremost sys-apps/dcfldd app-admin/sysstat sys-process/iotop sys-block/whdd net-vpn/wireguard-tools sys-apps/fbset app-crypt/nwipe sys-fs/zerofree app-accessibility/espeakup sys-libs/gpm app-arch/p7zip sys-fs/growpart sys-apps/ethtool sys-apps/livecd-vipnix-scripts sys-apps/hwinfo sys-boot/shim sys-boot/mokutil app-crypt/efitools app-crypt/sbctl app-crypt/sbsigntools sys-boot/mokutil sys-libs/efivar app-crypt/pesign sys-boot/gnu-efi dev-libs/libtpms app-crypt/tpm2-tools app-crypt/tpm2-tss-engine app-crypt/tpm2-tss app-crypt/tpm2-totp  app-crypt/swtpm app-crypt/tpm2-abrmd app-crypt/tpm-tools sys-apps/rng-tools sys-boot/refind sys-fs/bcache-tools --exclude debian-sources --exclude gcc
+emerge -N sys-kernel/linux-firmware app-misc/livecd-vipnix-tools app-admin/testdisk app-arch/unrar app-arch/zip app-backup/fsarchiver app-editors/hexedit app-editors/joe app-editors/vim app-editors/zile app-misc/jq app-portage/genlop dev-libs/libxml2 net-analyzer/openbsd-netcat net-analyzer/nmap net-analyzer/tcpdump net-dns/bind-tools net-misc/networkmanager net-misc/telnet-bsd sys-apps/fchroot sys-apps/haveged sys-block/parted sys-boot/grub sys-boot/syslinux sys-apps/iucode_tool sys-firmware/intel-microcode sys-fs/btrfs-progs sys-fs/cryptsetup sys-fs/ddrescue sys-fs/dfc sys-fs/f2fs-tools sys-fs/ntfs3g sys-kernel/linux-firmware sys-process/htop www-client/elinks www-client/links www-client/w3mmee app-crypt/chntpw sys-apps/hdparm sys-process/lsof app-forensics/foremost sys-apps/dcfldd app-admin/sysstat sys-process/iotop sys-block/whdd net-vpn/wireguard-tools sys-apps/fbset app-crypt/nwipe sys-fs/zerofree app-accessibility/espeakup sys-libs/gpm app-arch/p7zip sys-fs/growpart sys-apps/ethtool sys-apps/livecd-vipnix-scripts sys-apps/hwinfo sys-boot/shim sys-boot/mokutil app-crypt/efitools app-crypt/sbctl app-crypt/sbsigntools sys-boot/mokutil sys-libs/efivar app-crypt/pesign sys-boot/gnu-efi dev-libs/libtpms app-crypt/tpm2-tools app-crypt/tpm2-tss-engine app-crypt/tpm2-tss app-crypt/tpm2-totp  app-crypt/swtpm app-crypt/tpm2-abrmd app-crypt/tpm-tools sys-apps/rng-tools sys-boot/refind sys-fs/bcache-tools --exclude debian-sources --exclude gcc
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 emerge @preserved-rebuild
@@ -452,7 +480,7 @@ emerge monero p2pool xmrig
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 # X SERVER + LXQT
-emerge x11-drivers/xf86-video-vmware x11-apps/mesa-progs =lxqt-base/lxqt-meta-1.4.0 =x11-terms/qterminal-1.4.0 gnome-extra/nm-applet media-sound/pavucontrol-qt app-text/evince media-gfx/lximage-qt -N
+emerge xlibre-drivers/xf86-video-vmware x11-apps/mesa-progs lxqt-base/lxqt-meta x11-terms/qterminal gnome-extra/nm-applet media-sound/pavucontrol-qt app-text/evince media-gfx/lximage-qt kde-frameworks/kwindowsystem:5 kde-plasma/knighttime -ND
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 # benchmark
@@ -481,7 +509,7 @@ if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 emerge net-misc/freerdp -N
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
-emerge lxqt-base/lxqt-powermanagement net-misc/iperf net-analyzer/speedtest-cli media-sound/pulseaudio-daemon media-gfx/scrot media-gfx/gnome-screenshot
+emerge lxqt-base/lxqt-powermanagement net-misc/iperf net-analyzer/speedtest-cli media-gfx/scrot
 if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 
 emerge nvidia-cuda-toolkit
@@ -494,6 +522,16 @@ if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
 etc-update --automode -5
 EOF
 cat > ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part3.sh <<EOF
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin"
+
+. /etc/profile
+
+
+gcc-config 1
+env-update
+. /etc/profile
+ldconfig
+echo "RUNNING SCRIPT INTO MCHROOT..."
 . /etc/profile
 # Configure fstab
 echo '# VIPNIX LiveCD fstab' > /etc/fstab
@@ -517,13 +555,23 @@ rc-update add gpm default
 rc-update add NetworkManager default
 rc-update add bluetooth default
 rc-update add avahi-daemon default
-rc-update add pulseaudio default
+#rc-update add pulseaudio default
+rc-update del elogind sysinit
 
 # pulseaudio
 usermod -aG audio pulse
 if ! grep -q '^PULSEAUDIO_SHOULD_NOT_GO_SYSTEMWIDE=' /etc/conf.d/pulseaudio; then
     echo 'PULSEAUDIO_SHOULD_NOT_GO_SYSTEMWIDE="no"' >> /etc/conf.d/pulseaudio
 fi
+
+emerge media-video/pipewire media-video/wireplumber
+if [ "\$?" -ne 0 ];then echo 'ERRO' ;exit 1 ;fi
+
+grep -q '^modules=' /etc/conf.d/modules || sed -i '/^# FreeBSD users can only use the modules="foo bar" setting\.$/a modules="spl zfs"' /etc/conf.d/modules
+
+sed -i '/^load-module module-native-protocol-unix/ !b; /auth-anonymous/ b; s|^load-module module-native-protocol-unix.*|load-module module-native-protocol-unix auth-anonymous=1 socket=/var/run/pulse/native|' /etc/pulse/system.pa
+
+rc-update add pipewire default
 
 sed -i '/^load-module module-native-protocol-unix/ !b; /auth-anonymous/ b; s|^load-module module-native-protocol-unix.*|load-module module-native-protocol-unix auth-anonymous=1 socket=/var/run/pulse/native|' /etc/pulse/system.pa
 
@@ -555,6 +603,14 @@ EOF
 
 # build kernel
 cat > ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part4.sh <<EOF
+. /etc/profile
+
+
+gcc-config 1
+env-update
+. /etc/profile
+ldconfig
+echo "RUNNING SCRIPT INTO MCHROOT..."
 . /etc/profile
 #########################################################
 
@@ -679,7 +735,7 @@ check-needs-mounted
 # run scripts into chroot
 chmod +x ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part1.sh
 
-chroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part1.sh
+mchroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part1.sh
 umount_all
 }
 
@@ -690,7 +746,7 @@ check-needs-mounted
 # run scripts into chroot
 chmod +x ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part2.sh
 
-chroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part2.sh
+mchroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part2.sh
 umount_all
 }
 
@@ -701,7 +757,7 @@ check-needs-mounted
 # run scripts into chroot
 chmod +x ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part3.sh
 
-chroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part3.sh
+mchroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part3.sh
 umount_all
 }
 stage3_p4(){
@@ -711,7 +767,7 @@ check-needs-mounted
 # run scripts into chroot
 chmod +x ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-part4.sh
 
-chroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part4.sh
+mchroot ${ROOTDIR}/customcd/files/ /make-livecd-funtoo-into-chroot-part4.sh
 umount_all
 }
 ############################################################################################
@@ -835,6 +891,11 @@ EOF2
 
 cat > ${ROOTDIR}/customcd/files/make-livecd-funtoo-into-chroot-geniso.sh <<EOF
 
+export path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin"
+
+. /etc/profile
+
+echo "running script into mchroot..."
 . /etc/profile
 # create grub_real efi image (without sign)
 rm -rf /boot/EFI
@@ -844,7 +905,6 @@ mkdir -p /boot/EFI/BOOT
 grub-mkimage --directory "/usr/lib/grub/x86_64-efi" --prefix "/boot/grub" --output "/boot/EFI/BOOT/grubx64_real.efi"  --format 'x86_64-efi' --compression 'auto' file blocklist test true regexp newc search at_keyboard usb_keyboard  gcry_md5 hashsum gzio xzio lzopio ext2 xfs read halt sleep serial terminfo png password_pbkdf2 gcry_sha512 pbkdf2 part_gpt part_msdos ls tar squash4 loopback part_apple minicmd diskfilter linux relocator jpeg iso9660 udf hfsplus halt acpi mmap gfxmenu video_colors trig bitmap_scale gfxterm bitmap font fat exfat ntfs fshelp efifwsetup reboot echo configfile normal terminal gettext chain  priority_queue bufio datetime cat extcmd crypto gzio boot all_video efi_gop efi_uga video_bochs video_cirrus video video_fb gfxterm_background gfxterm_menu zfs tpm --sbat /boot/SBAT.csv
 
 # sign kernel image
-#VERSION="\$(ls /boot/kernel-debian-sources-x86_64*)"
 VERSION="\$(ls /boot/vmlinuz-debian-x86_64*)"
 
 rm -f /boot/kernel-funtoo
@@ -888,7 +948,7 @@ rm -rf ${ROOTDIR}/customcd/isoroot/boot/EFI
 cp -rp ${ROOTDIR}/customcd/files/boot/EFI/ ${ROOTDIR}/customcd/isoroot/
 
 # copy this script to livecd
-cp /root/make-livecd-vipnix.sh ${ROOTDIR}/customcd/isoroot
+cp /root/livecd/make-livecd-vipnix-x86_64.sh ${ROOTDIR}/customcd/isoroot
 
 # Create ISO image
 export DATE=$(date +%Y%m%d-%H%M)
@@ -897,10 +957,10 @@ rm -f ${ROOTDIR}/customcd/isofile/funtoo-*
 rm -f ${ROOTDIR}/customcd/isofile/vipnix-*
 
 # generate .iso file
-grub2-mkrescue -joliet -iso-level 3 -V "vipnix-livecd" -o ${ROOTDIR}/customcd/isofile/vipnix-livecd-${DATE}.iso ${ROOTDIR}/customcd/isoroot
+grub-mkrescue -joliet -iso-level 3 -V "vipnix-livecd" -o ${ROOTDIR}/customcd/isofile/vipnix-livecd-x86_64-${DATE}.iso ${ROOTDIR}/customcd/isoroot
 
 # generte md5sum + sha256sum
-cd /livecd-vipnix/customcd/isofile/ ; export VER="$(ls -1htr *iso|tail -1)" ; md5sum $VER > ${VER}.md5 ; sha256sum $VER > ${VER}.sha256 ; cd
+cd ${ROOTDIR}/customcd/isofile/ ; export VER="$(ls -1htr *iso|tail -1)" ; md5sum $VER > ${VER}.md5 ; sha256sum $VER > ${VER}.sha256 ; cd
 
 # end
 umount_all
@@ -957,12 +1017,12 @@ case "$1" in
         ;;
 	chroot)
 		check-needs-mounted
-		chroot ${ROOTDIR}/customcd/files/ /bin/bash
+		mchroot ${ROOTDIR}/customcd/files/
 		umount_all
 	;;
 	*)
 		echo -e "\nVIPNIX - https://vipnix.com.br\n\nScript to gen ISO.\n"
-		echo -e "Options:\n\nstage1: get funtoo stage official\nstage2: create script to run chroot\nstage3_p1: configure useflags\nstage3_p2: emerge ebuilds\nstage3_p3: configure inits on boot\nstage3_p4: create secure boot keys and build kernel\nstage4: create isoroot and initramfs\nstage5: make squashfs\ngeniso: create iso file\nmount: mounts all necessary directories inside \"${ROOTDIR}\"\numount: safely unmounts all necessary directories inside \"${ROOTDIR}\"\nchroot: enters the environment via chroot inside \"${ROOTDIR}\"\n\nall: generates all stages (recommended)\n"
+		echo -e "Options:\n\nstage1: get funtoo stage official\nstage2: create script to run chroot\nstage3_p1: configure useflags\nstage3_p2: emerge ebuilds\nstage3_p3: configure inits on boot\nstage3_p4: create secure boot keys and build kernel\nstage4: create isoroot and initramfs\nstage5: make squashfs\ngeniso: create iso file\nmount: mounts all necessary directories inside \"${ROOTDIR}\"\numount: safely unmounts all necessary directories inside \"${ROOTDIR}\"\nchroot: enters the environment via mchroot inside \"${ROOTDIR}\"\n\nall: generates all stages (recommended)\n"
 		echo -e "Example: $0 all\n"
 		exit 0
         ;;
